@@ -1,0 +1,185 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Highway Racer</title>
+<style>
+body {
+  margin:0;
+  background:#101522;
+  color:white;
+  font-family:Arial;
+  text-align:center;
+}
+h1 {color:#50eaff;margin:12px}
+canvas {
+  background:#333;
+  width:min(95vw,400px);
+  height:auto;
+  border:3px solid #50eaff;
+  border-radius:12px;
+}
+button {
+  background:#168cff;
+  border:0;
+  color:white;
+  font-size:20px;
+  padding:13px 22px;
+  border-radius:10px;
+  margin:5px;
+  touch-action:none;
+}
+.controls {margin:8px}
+</style>
+</head>
+<body>
+<h1>🏎️ HIGHWAY RACER</h1>
+<h2>Score: <span id="score">0</span> |
+Speed: <span id="speed">0</span></h2>
+<canvas id="game" width="400" height="600"></canvas>
+<div class="controls">
+<button id="left">⬅️</button>
+<button id="gas">⚡ GAS</button>
+<button id="right">➡️</button>
+</div>
+<button onclick="startGame()">START / RESTART</button>
+<p>Use arrow keys or buttons to drive!</p>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+let car, traffic, score, speed, road, running;
+let keys={};
+let spawn=0;
+let last=0;
+
+function startGame(){
+ car={x:175,y:475,w:48,h:85};
+ traffic=[];
+ score=0;
+ speed=4;
+ road=0;
+ spawn=0;
+ running=true;
+ last=0;
+ requestAnimationFrame(loop);
+}
+
+function carDraw(x,y,color){
+ ctx.fillStyle=color;
+ ctx.fillRect(x,y,48,85);
+ ctx.fillStyle="#111";
+ ctx.fillRect(x+7,y+12,34,23);
+ ctx.fillRect(x+7,y+53,34,17);
+ ctx.fillStyle="#ddd";
+ ctx.fillRect(x+3,y+5,8,8);
+ ctx.fillRect(x+37,y+5,8,8);
+ ctx.fillStyle="#111";
+ ctx.fillRect(x-4,y+15,5,20);
+ ctx.fillRect(x+47,y+15,5,20);
+ ctx.fillRect(x-4,y+55,5,20);
+ ctx.fillRect(x+47,y+55,5,20);
+}
+
+function loop(time){
+ if(!running)return;
+ let dt=last?Math.min((time-last)/16.67,2):1;
+ last=time;
+
+ ctx.fillStyle="#287b38";
+ ctx.fillRect(0,0,400,600);
+
+ // Road
+ ctx.fillStyle="#383838";
+ ctx.fillRect(45,0,310,600);
+
+ // Road edges
+ ctx.fillStyle="white";
+ ctx.fillRect(45,0,5,600);
+ ctx.fillRect(350,0,5,600);
+
+ // Lane markings
+ road+=speed*dt;
+ ctx.fillStyle="#eee";
+ for(let y=-40;y<650;y+=100){
+   let yy=(y+road)%100;
+   ctx.fillRect(145,yy,5,45);
+   ctx.fillRect(250,yy,5,45);
+ }
+
+ // Player
+ let movement=keys.left?-5:keys.right?5:0;
+ if(keys.gas)speed=Math.min(speed+0.06*dt,13);
+ else speed=Math.max(speed-0.015*dt,4);
+
+ car.x+=movement*dt;
+ car.x=Math.max(55,Math.min(297,car.x));
+
+ // Traffic spawning
+ spawn+=dt;
+ if(spawn>Math.max(25,75-speed*3)){
+   spawn=0;
+   let lane=[70,175,280][Math.floor(Math.random()*3)];
+   traffic.push({x:lane,y:-100,color:["#ff4444","#f6c344","#55aaff"][Math.floor(Math.random()*3)]});
+ }
+
+ traffic.forEach(t=>{
+   t.y+=(speed*0.8+2)*dt;
+   carDraw(t.x,t.y,t.color);
+
+   if(car.x+42>t.x+5 && car.x+6<t.x+43 &&
+      car.y+80>t.y+5 && car.y+5<t.y+80){
+      running=false;
+   }
+ });
+
+ traffic=traffic.filter(t=>t.y<650);
+
+ carDraw(car.x,car.y,"#13d9d0");
+
+ if(running){
+   score+=Math.round(speed*dt);
+   document.getElementById("score").textContent=score;
+   document.getElementById("speed").textContent=Math.round(speed*10);
+   requestAnimationFrame(loop);
+ }else{
+   ctx.fillStyle="rgba(0,0,0,.75)";
+   ctx.fillRect(0,0,400,600);
+   ctx.fillStyle="white";
+   ctx.textAlign="center";
+   ctx.font="bold 38px Arial";
+   ctx.fillText("CRASHED!",200,260);
+   ctx.font="22px Arial";
+   ctx.fillText("Score: "+score,200,310);
+   ctx.fillText("Press Restart to race again",200,355);
+ }
+}
+
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;
+ if(e.key==="ArrowRight"||e.key==="d")keys.right=true;
+ if(e.key==="ArrowUp"||e.key===" ")keys.gas=true;
+});
+document.addEventListener("keyup",e=>{
+ if(e.key==="ArrowLeft"||e.key==="a")keys.left=false;
+ if(e.key==="ArrowRight"||e.key==="d")keys.right=false;
+ if(e.key==="ArrowUp"||e.key===" ")keys.gas=false;
+});
+
+function hold(id,key){
+ let b=document.getElementById(id);
+ b.addEventListener("pointerdown",e=>{e.preventDefault();keys[key]=true});
+ b.addEventListener("pointerup",()=>keys[key]=false);
+ b.addEventListener("pointerleave",()=>keys[key]=false);
+ b.addEventListener("pointercancel",()=>keys[key]=false);
+}
+hold("left","left");
+hold("right","right");
+hold("gas","gas");
+
+startGame();
+</script>
+</body>
+</html>
